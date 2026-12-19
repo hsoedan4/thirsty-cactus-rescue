@@ -1,0 +1,790 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Thirsty Cactus Rescue</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
+    <style>
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      :root {
+        color-scheme: light dark;
+        --ink: #173b2a;
+        --ink-soft: #3d6350;
+        --sky-top: #63c7ee;
+        --sky-mid: #b9ecf7;
+        --sky-low: #fff0bd;
+        --sand: #f7d28d;
+        --dune-back: #f0bd72;
+        --dune-front: #e5a253;
+        --card: #fffdf4;
+        --card-ink: #173b2a;
+        --pill: rgba(255, 253, 244, .92);
+        --water: #0e8fd6;
+        --water-deep: #0b6fb4;
+        --accent: #ff7a59;
+        --cactus: #9db38f;
+        --cactus-dark: #7d9470;
+        --shadow: rgba(120, 70, 10, .25);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --ink: #eafaf0;
+          --ink-soft: #b9d8c4;
+          --sky-top: #1d2a5e;
+          --sky-mid: #4a4a86;
+          --sky-low: #e8906b;
+          --sand: #c98d54;
+          --dune-back: #b57a44;
+          --dune-front: #96592c;
+          --card: #1c2b33;
+          --card-ink: #eafaf0;
+          --pill: rgba(20, 34, 44, .9);
+          --water: #3fc1f2;
+          --water-deep: #7fd8ff;
+          --shadow: rgba(0, 0, 0, .4);
+        }
+      }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        font-family: "Nunito", system-ui, sans-serif;
+        color: var(--ink);
+        overflow: hidden;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 42%, var(--sky-low) 68%, var(--sand) 68.2%, var(--sand) 100%);
+        user-select: none;
+        -webkit-user-select: none;
+        touch-action: manipulation;
+      }
+      button { font-family: inherit; min-height: 44px; cursor: pointer; }
+      .stage {
+        position: relative;
+        height: 100dvh;
+        max-width: 620px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 14px 18px calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        cursor: pointer;
+      }
+
+      /* ---------- caption ---------- */
+      .caption {
+        position: relative; z-index: 6;
+        background: var(--pill);
+        color: var(--card-ink);
+        font-family: "Fredoka", sans-serif;
+        font-weight: 600;
+        font-size: clamp(15px, 4.2vw, 19px);
+        line-height: 1.25;
+        text-align: center;
+        padding: 10px 18px;
+        border-radius: 999px;
+        box-shadow: 0 6px 18px var(--shadow);
+        max-width: 94%;
+      }
+      .caption .dot {
+        display: inline-block; width: 9px; height: 9px; border-radius: 50%;
+        background: #e83a30; margin-right: 8px; vertical-align: 1px;
+        animation: blink 1.1s steps(2, start) infinite;
+      }
+      @keyframes blink { 50% { opacity: .15; } }
+      .dedication {
+        position: relative; z-index: 6;
+        margin-top: 8px;
+        transform: rotate(-2deg);
+        background: var(--card); color: var(--card-ink);
+        font-family: "Fredoka", sans-serif; font-weight: 600;
+        font-size: clamp(13px, 3.6vw, 15px);
+        padding: 4px 14px; border-radius: 999px;
+        border: 2px dashed var(--water-deep);
+        box-shadow: 0 4px 12px var(--shadow);
+      }
+
+      /* ---------- scene ---------- */
+      .scene { position: relative; flex: 1; width: 100%; min-height: 0; }
+      .scene svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+
+      .sun-rays { transform-origin: 478px 108px; animation: spin 46s linear infinite; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      .sun-group { transition: transform 1.2s ease, opacity 1.2s ease; }
+      body.raining .sun-group { transform: translate(46px, -26px) scale(.86); opacity: .55; }
+      .cloud { transition: transform 1.4s cubic-bezier(.2,.8,.3,1), opacity 1s ease; opacity: 0; }
+      .cloud-a { transform: translateX(-340px); }
+      .cloud-b { transform: translateX(360px); }
+      body.raining .cloud { opacity: 1; transform: translateX(0); }
+      body.revived .cloud { opacity: .85; }
+
+      .heat { opacity: .55; transition: opacity .8s ease; animation: wobble 2.6s ease-in-out infinite alternate; }
+      body.raining .heat, body.revived .heat { opacity: 0; }
+      @keyframes wobble { from { transform: translateY(0); } to { transform: translateY(-7px); } }
+
+      .cracks { transition: opacity 1s ease; }
+      body.revived .cracks { opacity: .12; }
+      .puddle {
+        transform-origin: 300px 516px;
+        transform: scaleX(.12) scaleY(.3);
+        opacity: 0;
+        transition: transform 1s cubic-bezier(.2,.9,.3,1.2), opacity .6s ease;
+      }
+      body[data-hydration="1"] .puddle { transform: scaleX(.38) scaleY(.55); opacity: .8; }
+      body[data-hydration="2"] .puddle { transform: scaleX(.58) scaleY(.72); opacity: .9; }
+      body[data-hydration="3"] .puddle { transform: scaleX(.8) scaleY(.88); opacity: .95; }
+      body[data-hydration="4"] .puddle, body[data-hydration="5"] .puddle { transform: scaleX(1) scaleY(1); opacity: 1; }
+
+      /* cactus */
+      .cactus {
+        transform-origin: 300px 512px;
+        transform: rotate(-4.5deg) scaleY(.93);
+        transition: transform .9s cubic-bezier(.2,.9,.3,1.25);
+      }
+      body[data-hydration="1"] .cactus { transform: rotate(-3deg) scaleY(.955); }
+      body[data-hydration="2"] .cactus { transform: rotate(-1.4deg) scaleY(.98); }
+      body[data-hydration="3"] .cactus { transform: rotate(.6deg) scaleY(1.005); }
+      body[data-hydration="4"] .cactus { transform: rotate(0deg) scaleY(1.02); }
+      body.revived .cactus { animation: dance .62s ease-in-out infinite alternate; }
+      @keyframes dance {
+        from { transform: rotate(-3.4deg) translateY(0) scaleY(1.01); }
+        to   { transform: rotate(3.4deg) translateY(-13px) scaleY(1.03); }
+      }
+      .cactus .body-fill { fill: var(--cactus); transition: fill .9s ease; }
+      .cactus .body-shade { fill: var(--cactus-dark); transition: fill .9s ease; }
+      body[data-hydration="1"] { --cactus: #8fb47f; --cactus-dark: #6d9460; }
+      body[data-hydration="2"] { --cactus: #63b873; --cactus-dark: #478f57; }
+      body[data-hydration="3"] { --cactus: #3cb56b; --cactus-dark: #27854d; }
+      body[data-hydration="4"], body[data-hydration="5"] { --cactus: #22a95c; --cactus-dark: #15803f; }
+
+      .arm-l { transform-origin: 238px 392px; transform: rotate(25deg); transition: transform .9s cubic-bezier(.2,.9,.3,1.3); }
+      .arm-r { transform-origin: 362px 368px; transform: rotate(-25deg); transition: transform .9s cubic-bezier(.2,.9,.3,1.3); }
+      body[data-hydration="2"] .arm-l { transform: rotate(18deg); }
+      body[data-hydration="2"] .arm-r { transform: rotate(-18deg); }
+      body[data-hydration="3"] .arm-l, body[data-hydration="4"] .arm-l { transform: rotate(-8deg); }
+      body[data-hydration="3"] .arm-r, body[data-hydration="4"] .arm-r { transform: rotate(8deg); }
+      body.revived .arm-l { animation: wave-l .62s ease-in-out infinite alternate; }
+      body.revived .arm-r { animation: wave-r .62s ease-in-out infinite alternate-reverse; }
+      @keyframes wave-l { from { transform: rotate(-22deg); } to { transform: rotate(6deg); } }
+      @keyframes wave-r { from { transform: rotate(22deg); } to { transform: rotate(-6deg); } }
+
+      .face { transition: opacity .45s ease; }
+      .face-mid, .face-happy { opacity: 0; }
+      body[data-hydration="2"] .face-thirsty, body[data-hydration="3"] .face-thirsty { opacity: 0; }
+      body[data-hydration="2"] .face-mid, body[data-hydration="3"] .face-mid { opacity: 1; }
+      body[data-hydration="4"] .face-thirsty, body[data-hydration="5"] .face-thirsty,
+      body[data-hydration="4"] .face-mid, body[data-hydration="5"] .face-mid { opacity: 0; }
+      body[data-hydration="4"] .face-happy, body[data-hydration="5"] .face-happy { opacity: 1; }
+      .tongue { transform-origin: 300px 356px; animation: pant .55s ease-in-out infinite alternate; }
+      @keyframes pant { from { transform: scaleY(.82); } to { transform: scaleY(1.12); } }
+      .sweat { animation: drip 1.5s ease-in infinite; }
+      .sweat.s2 { animation-delay: .7s; }
+      body.raining .sweat, body.revived .sweat { display: none; }
+      @keyframes drip {
+        0% { transform: translateY(0); opacity: 0; }
+        25% { opacity: .95; }
+        100% { transform: translateY(34px); opacity: 0; }
+      }
+      .sparkle { opacity: 0; transform-origin: center; }
+      body.revived .sparkle { animation: twinkle 1.1s ease-in-out infinite alternate; }
+      body.revived .sparkle.sp2 { animation-delay: .35s; }
+      body.revived .sparkle.sp3 { animation-delay: .7s; }
+      @keyframes twinkle { from { opacity: .15; transform: scale(.7) rotate(0deg); } to { opacity: 1; transform: scale(1.15) rotate(18deg); } }
+
+      /* ---------- speech bubble ---------- */
+      .bubble {
+        position: absolute; z-index: 5;
+        left: 50%; bottom: min(calc((min(100vw, 620px) - 36px) * 0.60), 62%);
+        transform: translateX(-50%) rotate(-2deg);
+        background: var(--card); color: var(--card-ink);
+        font-family: "Fredoka", sans-serif; font-weight: 600;
+        font-size: clamp(19px, 5.4vw, 26px);
+        padding: 10px 20px; border-radius: 20px;
+        box-shadow: 0 8px 20px var(--shadow);
+        width: max-content; max-width: min(92vw, 520px);
+        text-align: center; line-height: 1.15;
+      }
+      .bubble::after {
+        content: ""; position: absolute; left: 50%; bottom: -9px;
+        width: 18px; height: 18px; background: var(--card);
+        transform: translateX(-50%) rotate(45deg); border-radius: 3px;
+      }
+      .bubble.pop { animation: pop .45s cubic-bezier(.2,1.6,.4,1); }
+      @keyframes pop {
+        0% { transform: translateX(-50%) rotate(-2deg) scale(.72); }
+        100% { transform: translateX(-50%) rotate(-2deg) scale(1); }
+      }
+
+      /* ---------- rain of words ---------- */
+      .rain { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 4; }
+      .rain span {
+        position: absolute; top: -8%;
+        font-family: "Fredoka", sans-serif; font-weight: 700;
+        white-space: nowrap; unicode-bidi: plaintext;
+        will-change: transform, opacity;
+        animation-name: fall; animation-timing-function: linear; animation-fill-mode: forwards;
+        text-shadow: 0 2px 0 rgba(255,255,255,.45);
+      }
+      @keyframes fall {
+        0% { transform: translate3d(0, -6vh, 0) rotate(var(--tilt)); opacity: 0; }
+        8% { opacity: var(--o); }
+        88% { opacity: var(--o); }
+        100% { transform: translate3d(var(--drift), 108vh, 0) rotate(var(--tilt)); opacity: 0; }
+      }
+      .splash-drop {
+        position: fixed; z-index: 9; pointer-events: none;
+        width: 9px; height: 13px; border-radius: 50% 50% 60% 60%;
+        background: var(--water);
+        animation: burst .62s ease-out forwards;
+      }
+      @keyframes burst {
+        0% { transform: translate(-50%,-50%) scale(1); opacity: 1; }
+        100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(.35); opacity: 0; }
+      }
+      .splash-ring {
+        position: fixed; z-index: 9; pointer-events: none;
+        width: 26px; height: 26px; border-radius: 50%;
+        border: 4px solid var(--water);
+        animation: ring .55s ease-out forwards;
+      }
+      @keyframes ring {
+        from { transform: translate(-50%,-50%) scale(.4); opacity: .9; }
+        to { transform: translate(-50%,-50%) scale(2.6); opacity: 0; }
+      }
+
+      /* ---------- bottom panel ---------- */
+      .panel { position: relative; z-index: 6; width: 100%; max-width: 480px; text-align: center; }
+      .meter-label {
+        display: flex; justify-content: space-between; align-items: baseline;
+        font-weight: 900; font-size: 13px; letter-spacing: .06em; text-transform: uppercase;
+        color: var(--ink); margin: 0 4px 6px;
+        text-shadow: 0 1px 0 rgba(255,255,255,.35);
+      }
+      .meter {
+        height: 20px; border-radius: 999px; overflow: hidden;
+        background: rgba(255,253,244,.55);
+        border: 3px solid var(--ink);
+        box-shadow: 0 4px 12px var(--shadow);
+      }
+      .meter-fill {
+        height: 100%; width: 3%;
+        border-radius: 999px;
+        background: repeating-linear-gradient(115deg, var(--water) 0 16px, var(--water-deep) 16px 32px);
+        transition: width .8s cubic-bezier(.2,.9,.3,1.15);
+      }
+      .hint {
+        margin: 12px 0 10px;
+        font-family: "Fredoka", sans-serif; font-weight: 600;
+        font-size: clamp(17px, 4.8vw, 21px); color: var(--ink);
+        text-shadow: 0 1px 0 rgba(255,255,255,.35);
+        animation: nudge 1.5s ease-in-out infinite;
+      }
+      @keyframes nudge { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+      body.revived .hint { animation: none; }
+      .btn-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+      .btn {
+        border: 3px solid var(--ink);
+        border-radius: 999px;
+        padding: 12px 30px;
+        font-family: "Fredoka", sans-serif; font-weight: 700;
+        font-size: 19px;
+        background: var(--water); color: #fff;
+        box-shadow: 0 6px 0 var(--ink);
+        transition: transform .12s ease, box-shadow .12s ease;
+      }
+      .btn:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--ink); }
+      .btn.secondary { background: var(--card); color: var(--card-ink); display: none; }
+      body.revived .btn.secondary { display: inline-block; }
+      body.revived .meter-label, body.revived .meter, body.revived .hint { visibility: hidden; }
+      body.revived .btn-row { flex-wrap: nowrap; }
+      body.revived .btn { padding: 12px 18px; font-size: 16px; white-space: nowrap; }
+
+      /* ---------- final card ---------- */
+      .final {
+        position: absolute; z-index: 7;
+        left: 50%; bottom: 84px;
+        width: min(92%, 440px);
+        transform: translate(-50%, 26px) rotate(-1.2deg) scale(.92);
+        opacity: 0; pointer-events: none;
+        background: var(--card); color: var(--card-ink);
+        border: 3px solid var(--ink);
+        border-radius: 24px;
+        padding: 18px 22px 16px;
+        text-align: center;
+        box-shadow: 0 16px 36px var(--shadow);
+        transition: transform .55s cubic-bezier(.2,1.5,.4,1), opacity .4s ease;
+      }
+      body.revived .final { transform: translate(-50%, 0) rotate(-1.2deg) scale(1); opacity: 1; pointer-events: auto; }
+      .final .big {
+        font-family: "Fredoka", sans-serif; font-weight: 700;
+        font-size: clamp(23px, 6.4vw, 30px); line-height: 1.15; margin: 0 0 8px;
+      }
+      .final .big .hl { color: var(--water-deep); }
+      .final p { margin: 0; font-weight: 800; font-size: clamp(15px, 4.2vw, 17px); line-height: 1.4; }
+      .final .signature {
+        margin-top: 12px; padding-top: 10px;
+        border-top: 2px dashed var(--water-deep);
+        font-family: "Fredoka", sans-serif; font-weight: 600;
+        font-size: clamp(14px, 4vw, 16px); line-height: 1.35;
+        color: var(--water-deep);
+      }
+
+      @media (max-height: 640px) {
+        .final { bottom: 86px; padding: 12px 18px; }
+        .final .signature { margin-top: 8px; padding-top: 7px; }
+
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .sun-rays, .heat, .tongue, .sweat, .hint, .caption .dot,
+        body.revived .cactus, body.revived .arm-l, body.revived .arm-r,
+        body.revived .sparkle { animation: none !important; }
+        .rain span { animation-duration: 3.5s !important; }
+      }
+    </style>
+  </head>
+  <body data-hydration="0">
+    <main class="stage" id="stage" aria-label="Thirsty cactus rescue. Tap anywhere to make it rain drink water words and revive the cactus.">
+      <div class="caption"><span class="dot" aria-hidden="true"></span><span id="captionText">BREAKING: local cactus is being extremely dramatic</span></div>
+      <div class="dedication">for Sana 💚</div>
+
+      <div class="scene">
+        <div class="bubble" id="bubble" aria-live="polite">w… water… please…</div>
+
+        <svg viewBox="0 0 600 560" preserveAspectRatio="xMidYMax meet" role="img" aria-label="A droopy, thirsty cartoon cactus in the desert under a blazing sun">
+          <!-- sun -->
+          <g class="sun-group">
+            <g class="sun-rays" stroke="#ffb703" stroke-width="9" stroke-linecap="round">
+              <line x1="478" y1="18" x2="478" y2="42" /><line x1="478" y1="174" x2="478" y2="198" />
+              <line x1="388" y1="108" x2="412" y2="108" /><line x1="544" y1="108" x2="568" y2="108" />
+              <line x1="414" y1="44" x2="431" y2="61" /><line x1="525" y1="155" x2="542" y2="172" />
+              <line x1="542" y1="44" x2="525" y2="61" /><line x1="431" y1="155" x2="414" y2="172" />
+            </g>
+            <circle cx="478" cy="108" r="52" fill="#ffd60a" stroke="#f0a202" stroke-width="5" />
+            <circle cx="460" cy="100" r="5.5" fill="#7a4a00" />
+            <circle cx="496" cy="100" r="5.5" fill="#7a4a00" />
+            <path d="M462 128 Q478 118 494 128" fill="none" stroke="#7a4a00" stroke-width="5" stroke-linecap="round" />
+            <path d="M448 84 L468 90 M508 84 L488 90" stroke="#7a4a00" stroke-width="5" stroke-linecap="round" />
+          </g>
+
+          <!-- clouds -->
+          <g class="cloud cloud-a" fill="#ffffff" opacity=".95">
+            <ellipse cx="150" cy="92" rx="86" ry="34" />
+            <ellipse cx="104" cy="74" rx="52" ry="30" />
+            <ellipse cx="196" cy="72" rx="56" ry="32" />
+          </g>
+          <g class="cloud cloud-b" fill="#eef7ff" opacity=".95">
+            <ellipse cx="452" cy="66" rx="96" ry="36" />
+            <ellipse cx="398" cy="48" rx="54" ry="30" />
+            <ellipse cx="506" cy="46" rx="58" ry="32" />
+          </g>
+
+          <!-- dunes -->
+          <path d="M-700 486 Q-200 408 320 452 T1300 430 V960 H-700 Z" fill="var(--dune-back)" />
+          <path d="M-700 528 Q-160 458 380 500 T1300 484 V960 H-700 Z" fill="var(--dune-front)" />
+
+          <!-- heat waves -->
+          <g class="heat" fill="none" stroke="#ff8c42" stroke-width="6" stroke-linecap="round">
+            <path d="M150 452 q10 -16 0 -32 q-10 -16 0 -32" />
+            <path d="M448 452 q10 -16 0 -32 q-10 -16 0 -32" />
+            <path d="M108 470 q9 -14 0 -28 q-9 -14 0 -28" />
+            <path d="M494 470 q9 -14 0 -28 q-9 -14 0 -28" />
+          </g>
+
+          <!-- cracked ground -->
+          <g class="cracks" stroke="#a86a2c" stroke-width="4" stroke-linecap="round" fill="none">
+            <path d="M120 526 l34 8 l-14 14 M154 534 l26 -6" />
+            <path d="M430 530 l36 -6 l16 12 M466 524 l8 -16" />
+            <path d="M196 544 l30 6 l-10 10" />
+          </g>
+
+          <!-- sparkles -->
+          <g fill="#ffd60a" stroke="#f0a202" stroke-width="2">
+            <path class="sparkle sp1" d="M168 250 l6 16 16 6 -16 6 -6 16 -6 -16 -16 -6 16 -6 Z" />
+            <path class="sparkle sp2" d="M438 300 l5 14 14 5 -14 5 -5 14 -5 -14 -14 -5 14 -5 Z" />
+            <path class="sparkle sp3" d="M414 196 l5 13 13 5 -13 5 -5 13 -5 -13 -13 -5 13 -5 Z" />
+          </g>
+
+          <!-- cactus -->
+          <g class="cactus">
+            <!-- arms -->
+            <g class="arm-l">
+              <path class="body-fill" d="M246 400 h-34 a20 20 0 0 1 -20 -20 v-72 a24 24 0 0 1 48 0 v52 h6 Z" />
+              <path d="M216 330 v44 M216 400 h26" stroke="rgba(0,0,0,.14)" stroke-width="5" stroke-linecap="round" fill="none" />
+            </g>
+            <g class="arm-r">
+              <path class="body-fill" d="M354 376 h34 a20 20 0 0 0 20 -20 v-72 a24 24 0 0 0 -48 0 v52 h-6 Z" />
+              <path d="M384 306 v44 M384 376 h-26" stroke="rgba(0,0,0,.14)" stroke-width="5" stroke-linecap="round" fill="none" />
+            </g>
+            <!-- body -->
+            <path class="body-fill" d="M232 512 V286 a68 68 0 0 1 136 0 V512 Z" />
+            <path class="body-shade" d="M330 224 a68 68 0 0 1 38 62 V512 h-38 Z" opacity=".55" />
+            <g stroke="rgba(0,0,0,.13)" stroke-width="5" stroke-linecap="round" fill="none">
+              <path d="M262 248 V500" /><path d="M300 236 V500" /><path d="M338 248 V500" />
+            </g>
+            <!-- spines -->
+            <g stroke="#eaf5e2" stroke-width="4" stroke-linecap="round">
+              <path d="M246 300 l-12 -8 M246 420 l-13 -6 M354 300 l12 -8 M354 440 l13 -6" />
+              <path d="M272 232 l-6 -13 M328 232 l6 -13 M262 472 l-12 6 M340 472 l12 6" />
+            </g>
+
+            <!-- thirsty face -->
+            <g class="face face-thirsty">
+              <path d="M252 306 q14 10 28 0 M320 306 q14 10 28 0" fill="none" stroke="#173b2a" stroke-width="6" stroke-linecap="round" />
+              <path d="M250 284 l30 8 M350 284 l-30 8" stroke="#173b2a" stroke-width="6" stroke-linecap="round" />
+              <ellipse cx="300" cy="348" rx="17" ry="21" fill="#5b2c1e" />
+              <path class="tongue" d="M288 358 q12 30 24 0 q-12 8 -24 0 Z" fill="#ff8fab" />
+              <circle cx="250" cy="340" r="12" fill="#f4a261" opacity=".45" />
+              <circle cx="350" cy="340" r="12" fill="#f4a261" opacity=".45" />
+            </g>
+            <!-- mid face -->
+            <g class="face face-mid">
+              <circle cx="266" cy="304" r="8" fill="#173b2a" />
+              <circle cx="334" cy="304" r="8" fill="#173b2a" />
+              <circle cx="269" cy="301" r="2.6" fill="#fff" />
+              <circle cx="337" cy="301" r="2.6" fill="#fff" />
+              <ellipse cx="300" cy="344" rx="14" ry="17" fill="#5b2c1e" />
+              <circle cx="248" cy="334" r="13" fill="#ff9e9e" opacity=".65" />
+              <circle cx="352" cy="334" r="13" fill="#ff9e9e" opacity=".65" />
+            </g>
+            <!-- happy face -->
+            <g class="face face-happy">
+              <path d="M250 306 q16 -16 32 0 M318 306 q16 -16 32 0" fill="none" stroke="#173b2a" stroke-width="7" stroke-linecap="round" />
+              <path d="M268 336 q32 34 64 0 q-6 30 -32 30 q-26 0 -32 -30 Z" fill="#5b2c1e" />
+              <path d="M284 358 q16 12 32 0 q-4 10 -16 10 q-12 0 -16 -10 Z" fill="#ff8fab" />
+              <circle cx="246" cy="332" r="15" fill="#ff8fab" opacity=".8" />
+              <circle cx="354" cy="332" r="15" fill="#ff8fab" opacity=".8" />
+            </g>
+
+            <!-- sweat -->
+            <path class="sweat" d="M222 268 q10 16 0 24 q-10 -8 0 -24" fill="#38b6e8" />
+            <path class="sweat s2" d="M380 250 q10 16 0 24 q-10 -8 0 -24" fill="#38b6e8" />
+          </g>
+
+          <!-- sand mound grounding him, puddle in front -->
+          <ellipse cx="300" cy="516" rx="104" ry="17" fill="var(--dune-front)" />
+          <ellipse class="puddle" cx="300" cy="516" rx="150" ry="24" fill="#38b6e8" opacity=".9" />
+          <ellipse class="puddle" cx="252" cy="510" rx="52" ry="8" fill="#bdeaff" opacity=".8" />
+        </svg>
+      </div>
+
+      <div class="final" id="finalCard" aria-live="polite">
+        <p class="big">He lived. Now don't let a <span class="hl">cactus</span> out-hydrate you.</p>
+        <p>Go drink some water, bestie. Yes, right now. He'll wait — he's very good at that.</p>
+        <p class="signature">Made for you by Hamza 💚<br />— your official water-reminder department</p>
+      </div>
+
+      <div class="panel">
+        <div class="meter-label"><span>Cactus hydration</span><span id="meterPct">3%</span></div>
+        <div class="meter" role="progressbar" aria-label="Cactus hydration" aria-valuemin="0" aria-valuemax="100" aria-valuenow="3" id="meter">
+          <div class="meter-fill" id="meterFill"></div>
+        </div>
+        <p class="hint" id="hint">Tap anywhere to make it rain</p>
+        <div class="btn-row">
+          <button class="btn" id="rainBtn" type="button">Make it rain</button>
+          <button class="btn secondary" id="replayBtn" type="button">Replay the drama</button>
+        </div>
+      </div>
+    </main>
+
+    <div class="rain" id="rain" aria-hidden="true"></div>
+
+    <script>
+      (function () {
+        var MAX = 5;
+        var taps = 0;
+        var rainTimer = null;
+        var audioCtx = null;
+
+        var stage = document.getElementById('stage');
+        var bubble = document.getElementById('bubble');
+        var caption = document.getElementById('captionText');
+        var hint = document.getElementById('hint');
+        var meter = document.getElementById('meter');
+        var meterFill = document.getElementById('meterFill');
+        var meterPct = document.getElementById('meterPct');
+        var rainLayer = document.getElementById('rain');
+        var rainBtn = document.getElementById('rainBtn');
+        var replayBtn = document.getElementById('replayBtn');
+
+        var openingLine = 'w\u2026 water\u2026 please\u2026';
+
+        /* Every watering draws from a shuffled deck for that rescue stage,
+           so he says something new each time instead of repeating himself.
+           The decks are not reset on replay, so a fresh run gets fresh lines. */
+        var stageLines = [
+          null,
+          [
+            'OH??? What is this?!',
+            'Wait\u2026 is that RAIN?!',
+            'A miracle?? For ME??',
+            'My roots just woke up!',
+            'Is this\u2026 water?!',
+            'Sana?? You came through!'
+          ],
+          [
+            "IT'S RAINING WORDS?!",
+            "I'm drinking the vocabulary!",
+            'Glug glug glug!!',
+            'More words, more water!',
+            'This tastes like hydration!',
+            'I can read AND drink!'
+          ],
+          [
+            'I can feel my spines again!',
+            'My green is coming back!',
+            'The drama is leaving my body!',
+            'I might survive after all!',
+            'Look at me, perking up!',
+            'Hydration looks good on me!'
+          ],
+          [
+            'Almost\u2026 a brand new cactus\u2026',
+            'One more splash, bestie!',
+            "I'm nearly photosynthesizing!",
+            'So close I can taste it!',
+            "Don't stop now, Sana!",
+            'My glow-up is loading\u2026'
+          ],
+          [
+            'I LIIIIIVE!!!',
+            'FULLY HYDRATED, BABY!',
+            'The cactus is BACK!',
+            'I survived the drama!',
+            'Hydration: COMPLETE!',
+            'Tell the sun I said hi!'
+          ]
+        ];
+        var captions = [
+          'BREAKING: local cactus is being extremely dramatic',
+          'UPDATE: it is raining hydration',
+          'UPDATE: he is drinking the words',
+          'UPDATE: scientists are baffled',
+          'UPDATE: nearly a new man',
+          'UPDATE: he lived. somehow.'
+        ];
+        var hints = [
+          'Tap anywhere to make it rain',
+          'Keep tapping! He needs more!',
+          'More! More words!',
+          "He's perking up — don't stop!",
+          'One more tap!!',
+          'Rescued. Your turn to drink water.'
+        ];
+        var extraLines = [
+          "okay okay, I'm hydrated!!",
+          'now YOU drink some',
+          'bestie. water. now.',
+          'I will tell on you',
+          'sip sip sip',
+          'Your turn, Sana!',
+          'I drank. Your move.',
+          'Hydration is contagious.',
+          'Go on, take a sip.',
+          "I'm glowing. Join me.",
+          'Water looks good on you too.',
+          'No excuses, bestie.',
+          'Even I remembered today.',
+          'Sip now, thank me later.',
+          'Your bottle misses you.',
+          'One sip. Then another.',
+          'Hydrated besties glow different.',
+          "The sun can't stop us now.",
+          'I did my part. Your turn.',
+          'Okay, hydration patrol!',
+          'Your kidneys say thanks.',
+          'Be like me. Hydrate.',
+          'Sana. Water. Immediately.',
+          'Still here. Still hydrated.'
+        ];
+        /* The rain says it in every language it can think of. */
+        var words = [
+          'drink water', 'DRINK WATER', 'drink water!', 'sip sip',
+          'hydration!', 'glug glug', 'water!!', 'drink water',
+          'sip!', 'DRINK WATER!', 'hydration nation', 'water water',
+          '\u0627\u0634\u0631\u0628\u064a \u0645\u0627\u0621', '\u064a\u0644\u0627 \u0627\u0634\u0631\u0628\u064a \u0645\u0627\u0621',
+          'bebe agua', "bois de l'eau", 'trink Wasser', 'bevi acqua',
+          'beba \u00e1gua', 'su i\u00e7', '\u043f\u0435\u0439 \u0432\u043e\u0434\u0443',
+          '\u6c34\u3092\u98f2\u3093\u3067', '\ubb3c\uc744 \ub9c8\uc154', '\u559d\u6c34',
+          '\u092a\u093e\u0928\u0940 \u092a\u093f\u092f\u094b', '\u067e\u0627\u0646\u06cc \u067e\u06cc\u0648',
+          '\u0622\u0628 \u0628\u0646\u0648\u0634', '\u05e9\u05ea\u05d9 \u05de\u05d9\u05dd',
+          '\u03c0\u03b9\u03b5\u03c2 \u03bd\u03b5\u03c1\u03cc', 'drick vatten', 'pij wod\u0119',
+          'minum air', 'u\u1ed1ng n\u01b0\u1edbc', '\u0e14\u0e37\u0e48\u0e21\u0e19\u0e49\u0e33'
+        ];
+        var colors = ['#0e8fd6', '#0b6fb4', '#19a7e8', '#0877b8', '#3fc1f2', '#0a5e94'];
+
+        function shuffledOrder(count) {
+          var order = [];
+          for (var i = 0; i < count; i++) order.push(i);
+          for (var j = order.length - 1; j > 0; j--) {
+            var k = Math.floor(Math.random() * (j + 1));
+            var tmp = order[j]; order[j] = order[k]; order[k] = tmp;
+          }
+          return order;
+        }
+
+        function makeDeck(pool) {
+          return { pool: pool, order: shuffledOrder(pool.length), pos: 0, last: null };
+        }
+
+        function drawLine(deck) {
+          if (deck.pos >= deck.order.length) {
+            deck.order = shuffledOrder(deck.pool.length);
+            deck.pos = 0;
+            /* Never open a reshuffled deck with the line it closed on. */
+            if (deck.pool[deck.order[0]] === deck.last && deck.order.length > 1) {
+              var swapWith = 1 + Math.floor(Math.random() * (deck.order.length - 1));
+              var tmp = deck.order[0];
+              deck.order[0] = deck.order[swapWith];
+              deck.order[swapWith] = tmp;
+            }
+          }
+          var line = deck.pool[deck.order[deck.pos]];
+          deck.pos++;
+          deck.last = line;
+          return line;
+        }
+
+        var stageDecks = [null];
+        for (var s = 1; s < stageLines.length; s++) stageDecks.push(makeDeck(stageLines[s]));
+        var extraDeck = makeDeck(extraLines);
+
+        function say(text) {
+          bubble.textContent = text;
+          bubble.classList.remove('pop');
+          void bubble.offsetWidth;
+          bubble.classList.add('pop');
+        }
+
+        function pop(freq, dur, type, gainVal) {
+          try {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            var t = audioCtx.currentTime;
+            var osc = audioCtx.createOscillator();
+            var gain = audioCtx.createGain();
+            osc.type = type || 'sine';
+            osc.frequency.setValueAtTime(freq, t);
+            osc.frequency.exponentialRampToValueAtTime(Math.max(60, freq * 0.45), t + dur);
+            gain.gain.setValueAtTime(gainVal || 0.12, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+            osc.connect(gain).connect(audioCtx.destination);
+            osc.start(t); osc.stop(t + dur + 0.02);
+          } catch (e) { /* sound is a bonus, never a blocker */ }
+        }
+
+        function spawnWord() {
+          var s = document.createElement('span');
+          s.textContent = words[Math.floor(Math.random() * words.length)];
+          var size = 14 + Math.random() * 19;
+          s.style.left = (2 + Math.random() * 56) + 'vw';
+          s.style.fontSize = size + 'px';
+          s.style.color = colors[Math.floor(Math.random() * colors.length)];
+          s.style.setProperty('--tilt', (Math.random() * 26 - 13) + 'deg');
+          s.style.setProperty('--drift', (Math.random() * 90 - 45) + 'px');
+          s.style.setProperty('--o', (0.65 + Math.random() * 0.35).toFixed(2));
+          s.style.animationDuration = (1.5 + Math.random() * 1.3) + 's';
+          rainLayer.appendChild(s);
+          setTimeout(function () { s.remove(); }, 3200);
+        }
+
+        function rainBurst(count) {
+          for (var i = 0; i < count; i++) {
+            setTimeout(spawnWord, i * 55 + Math.random() * 60);
+          }
+          if (rainTimer) clearInterval(rainTimer);
+          var ticks = 0;
+          rainTimer = setInterval(function () {
+            spawnWord();
+            if (++ticks > 7) { clearInterval(rainTimer); rainTimer = null; }
+          }, 130);
+        }
+
+        function splash(x, y) {
+          var ring = document.createElement('div');
+          ring.className = 'splash-ring';
+          ring.style.left = x + 'px'; ring.style.top = y + 'px';
+          document.body.appendChild(ring);
+          setTimeout(function () { ring.remove(); }, 600);
+
+          for (var i = 0; i < 14; i++) {
+            var d = document.createElement('div');
+            d.className = 'splash-drop';
+            var angle = Math.random() * Math.PI * 2;
+            var dist = 42 + Math.random() * 78;
+            d.style.left = x + 'px'; d.style.top = y + 'px';
+            d.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
+            d.style.setProperty('--dy', (Math.sin(angle) * dist - 34) + 'px');
+            d.style.background = colors[Math.floor(Math.random() * colors.length)];
+            document.body.appendChild(d);
+            (function (el) { setTimeout(function () { el.remove(); }, 700); })(d);
+          }
+        }
+
+        function setMeter(pct) {
+          meterFill.style.width = pct + '%';
+          meterPct.textContent = pct + '%';
+          meter.setAttribute('aria-valuenow', pct);
+        }
+
+        function rescue(x, y) {
+          splash(x, y);
+          rainBurst(taps >= MAX ? 6 : 7);
+
+          if (taps >= MAX) {
+            say(drawLine(extraDeck));
+            pop(520 + Math.random() * 220, 0.18, 'sine', 0.08);
+            return;
+          }
+
+          taps++;
+          document.body.setAttribute('data-hydration', taps);
+          document.body.classList.add('raining');
+          say(drawLine(stageDecks[taps]));
+          caption.textContent = captions[taps];
+          hint.textContent = hints[taps];
+          setMeter(Math.round(3 + (taps / MAX) * 97));
+          pop(420 + taps * 110, 0.22, 'sine', 0.13);
+
+          if (taps >= MAX) {
+            document.body.classList.add('revived');
+            rainBtn.textContent = 'Splash him again';
+            setTimeout(function () { pop(784, 0.35, 'triangle', 0.12); }, 140);
+            setTimeout(function () { pop(1047, 0.45, 'triangle', 0.12); }, 300);
+            setTimeout(function () { document.body.classList.remove('raining'); }, 2600);
+          } else {
+            rainBtn.textContent = 'More rain!';
+          }
+        }
+
+        function cactusPoint() {
+          var r = stage.getBoundingClientRect();
+          return { x: r.left + r.width / 2, y: r.top + r.height * 0.52 };
+        }
+
+        stage.addEventListener('pointerdown', function (e) {
+          if (e.target.closest('button')) return;
+          rescue(e.clientX, e.clientY);
+        });
+        rainBtn.addEventListener('click', function () {
+          var p = cactusPoint();
+          rescue(p.x, p.y);
+        });
+        replayBtn.addEventListener('click', function () {
+          taps = 0;
+          document.body.setAttribute('data-hydration', '0');
+          document.body.classList.remove('raining', 'revived');
+          say(openingLine);
+          caption.textContent = captions[0];
+          hint.textContent = hints[0];
+          rainBtn.textContent = 'Make it rain';
+          setMeter(3);
+          rainLayer.innerHTML = '';
+          pop(300, 0.2, 'sine', 0.09);
+        });
+      })();
+    </script>
+  </body>
+</html>
