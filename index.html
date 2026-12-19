@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Thirsty Cactus Rescue 🌵💧</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:linear-gradient(#ffe9b8,#ffd98a);min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;overflow:hidden}
+.card{background:#fff8ea;border-radius:28px;padding:28px 22px;max-width:420px;width:100%;box-shadow:0 18px 50px rgba(0,0,0,.18);position:relative;z-index:2}
+.ded{display:inline-block;transform:rotate(-3deg);background:#dff3ff;border:2px dashed #4aa3d8;padding:6px 14px;border-radius:999px;font-weight:700;color:#17648f}
+h1{margin:14px 0 4px;font-size:28px}.news{color:#b3541e;font-weight:800;letter-spacing:.04em}
+#cactus{font-size:110px;line-height:1.1;filter:saturate(.35) sepia(.6);transition:all .5s;transform-origin:bottom center}
+#cactus.alive{filter:none;animation:dance .6s ease-in-out infinite alternate}
+@keyframes dance{from{transform:rotate(-4deg)}to{transform:rotate(4deg) translateY(-6px)}}
+#speech{font-size:20px;font-weight:700;min-height:28px}
+.meter{height:18px;background:#eee;border-radius:999px;overflow:hidden;margin:14px 0}
+#fill{height:100%;width:0;background:linear-gradient(90deg,#57b7e8,#1e88c7);transition:width .4s}
+button{background:#1e88c7;color:#fff;border:0;border-radius:999px;padding:14px 22px;font-size:17px;font-weight:800;cursor:pointer;margin:6px}
+button.alt{background:#fff;color:#1e88c7;border:2px solid #1e88c7}
+#final{display:none;margin-top:14px;background:#e8f7ff;border-radius:18px;padding:14px}
+.sig{margin-top:10px;padding-top:10px;border-top:2px dashed #9fd3ef;font-weight:700}
+.drop{position:fixed;top:-40px;font-weight:800;color:#17648f;z-index:1;animation:fall 1.6s linear forwards;pointer-events:none}
+@keyframes fall{to{transform:translateY(110vh) rotate(12deg);opacity:.2}}
+</style></head><body>
+<div class="card">
+<div class="ded">for Sana 💚</div>
+<div class="news">🚨 BREAKING NEWS 🚨</div>
+<h1>Thirsty Cactus Rescue</h1>
+<div id="cactus">🌵</div>
+<div id="speech">w… water… please…</div>
+<div class="meter"><div id="fill"></div></div>
+<button id="rain">Make it rain 💧</button>
+<button class="alt" id="replay">Replay the drama</button>
+<div id="final"><b>He lived. 🎉</b><br>Now don't let a cactus out-hydrate you.<br>Go drink some water, bestie. 💧
+<div class="sig">Made for you by Hamza 💚<br>— your official water-reminder department</div></div>
+</div>
+<script>
+let taps=0;const lines=["w… water… please…","is that… rain?! 💧","more… MORE…","I'm feeling alive again!","almost there, bestie…","HYDRATED! 🌵✨"];
+const c=document.getElementById('cactus'),s=document.getElementById('speech'),f=document.getElementById('fill'),fin=document.getElementById('final');
+function rain(){for(let i=0;i<22;i++){let d=document.createElement('div');d.className='drop';d.textContent=Math.random()<.5?'drink water':'اشربي مي';d.style.left=Math.random()*95+'vw';d.style.fontSize=(13+Math.random()*14)+'px';d.style.animationDelay=(Math.random()*.5)+'s';document.body.appendChild(d);setTimeout(()=>d.remove(),2400)}}
+document.getElementById('rain').onclick=()=>{if(taps>=5)return;taps++;rain();f.style.width=(taps*20)+'%';s.textContent=lines[taps];c.style.filter=`saturate(${.35+taps*.15}) sepia(${.6-taps*.12})`;if(taps===5){c.classList.add('alive');fin.style.display='block'}};
+document.getElementById('replay').onclick=()=>{taps=0;f.style.width='0';s.textContent=lines[0];c.className='';c.style.filter='saturate(.35) sepia(.6)';fin.style.display='none'};
+</script></body></html>
